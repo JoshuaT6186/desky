@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desky, your deal buddy</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font:15px/1.5 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;background:#fffaf3;color:#22201c;height:100dvh;display:flex;flex-direction:column}
+  header{display:flex;gap:12px;align-items:center;padding:12px 20px;border-bottom:1px solid #efe6d8;background:#fff}
+  header b{font-size:19px} header small{display:block;color:#7a7368}
+  #thread{flex:1;overflow-y:auto;padding:22px 16px} .col{max-width:720px;margin:0 auto}
+  .row{display:flex;gap:10px;margin:0 0 14px;animation:in .25s ease-out} .row.me{justify-content:flex-end}
+  @keyframes in{from{opacity:0;transform:translateY(8px)}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+  .me .bubble{background:#efece5;border-radius:20px;padding:10px 16px;max-width:80%;white-space:pre-wrap}
+  .bot .bubble{flex:1;min-width:0;padding-top:4px}
+  .face{flex:none;width:36px;height:36px}
+  .card{border:1.5px solid #ecdfcb;background:#fff;border-radius:16px;margin-top:10px;overflow:hidden}
+  summary{cursor:pointer;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap} summary span.t{flex:1;min-width:150px}
+  summary small{display:block;color:#7a7368}
+  .in{padding:0 14px 14px} pre{white-space:pre-wrap;font:inherit;background:#faf7f1;border-radius:10px;padding:10px}
+  .tag{font-size:12px;font-weight:800;padding:2px 10px;border-radius:99px;background:#eceae4}
+  .REAL_DEAL{background:#cdf0d6}.NEEDS_INFO{background:#ffe9a8}.GIFTED{background:#d7e6ff}.SCAM{background:#ffd0c9}
+  dl{display:grid;grid-template-columns:120px 1fr;gap:3px 10px} dt{color:#7a7368} dd{margin:0}
+  .flag{color:#a32b1b;font-weight:700}
+  button{font:inherit;cursor:pointer;border-radius:99px;border:1.5px solid #e3d8c4;background:#fff;padding:7px 15px;color:inherit}
+  button:hover{border-color:#22201c} button:disabled{opacity:.5;cursor:default}
+  .primary{background:#22201c;color:#fff;border-color:#22201c}
+  textarea{width:100%;font:inherit;border-radius:12px;border:1.5px solid #e3d8c4;padding:10px}
+  footer{padding:10px 16px 16px} #chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  form{display:flex;gap:8px;align-items:flex-end;background:#fff;border:1.5px solid #e3d8c4;border-radius:24px;padding:8px}
+  form textarea{border:0;resize:none;outline:none;padding:7px 10px}
+</style>
+</head>
+<body>
+<header><span id="logo"></span><div><b>Desky</b><small>Your deal buddy. Made-up emails only, and I never send anything.</small></div></header>
+<main id="thread" aria-live="polite"><div class="col" id="col"></div></main>
+<footer><div class="col">
+  <div id="chips"></div>
+  <form id="form"><textarea id="msg" rows="1" aria-label="Message Desky" placeholder="Ask me anything about your inbox"></textarea><button class="primary">Send</button></form>
+</div></footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
+// A little envelope with a face. Fixed markup, never built from email text.
+const FACE = '<svg class="face" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="8" width="34" height="26" rx="8" fill="#ffc857" stroke="#22201c" stroke-width="2"/><path d="M5 12l15 10 15-10" fill="none" stroke="#22201c" stroke-width="2"/><circle cx="14" cy="24" r="2" fill="#22201c"/><circle cx="26" cy="24" r="2" fill="#22201c"/><path d="M15 28q5 4 10 0" fill="none" stroke="#22201c" stroke-width="2" stroke-linecap="round"/></svg>';
+$("logo").innerHTML = FACE;
+
+let emails = [], sorted = [], history = [], pasting = false, busy = false;
+const scroll = () => { $("thread").scrollTop = $("thread").scrollHeight; };
+
+function say(text, who = "bot") {
+  const row = el("div", "", "row " + who);
+  if (who === "bot") row.innerHTML = FACE;
+  const bubble = el("div", "", "bubble");
+  bubble.append(el("div", text));
+  row.append(bubble); $("col").append(row); scroll();
+  return bubble;
+}
+
+async function post(url, body) {
+  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+
+const nice = { REAL_DEAL: "Real deal", NEEDS_INFO: "Needs info", GIFTED: "Gifted", SCAM: "Scam", SPAM: "Spam" };
+
+function card(item) {
+  const { email, r } = item;
+  const box = el("details", "", "card"), sum = el("summary"), title = el("span", email.subject, "t"), inner = el("div", "", "in");
+  title.append(el("small", [email.fromName, r.pay].filter(Boolean).join(" · ")));
+  sum.append(el("span", nice[r.label], "tag " + r.label), title);
+  inner.append(el("p", r.reason));
+  r.flags.forEach((f) => inner.append(el("div", "Careful: " + f, "flag")));
+  if (r.label !== "SCAM" && r.label !== "SPAM") {
+    const dl = el("dl");
+    [["Pay", r.pay], ["Deliverables", r.deliverables], ["Deadline", r.deadline], ["Usage rights", r.usageRights], ["Exclusivity", r.exclusivity], ["Payment", r.paymentTerms], ["Still missing", r.missing.join(", ")]]
+      .forEach(([k, v]) => dl.append(el("dt", k), el("dd", v || "Not stated")));
+    inner.append(dl);
+  }
+  inner.append(el("b", "Their email"), el("pre", email.body));
+  if (r.reply) {
+    const draft = el("textarea"); draft.rows = 6; draft.value = r.reply;
+    draft.oninput = () => { r.reply = draft.value; };
+    const ok = el("button", "Approve draft", "primary");
+    ok.onclick = () => { ok.textContent = "Approved (not sent)"; ok.disabled = true; draft.readOnly = true; };
+    inner.append(el("b", "Draft reply"), draft, ok);
+  }
+  box.append(sum, inner);
+  return box;
+}
+
+const summary = () => sorted.map(({ email, r }) => ({ id: email.id, from: email.fromName, subject: email.subject, label: r.label, reason: r.reason, pay: r.pay, deliverables: r.deliverables, deadline: r.deadline, usageRights: r.usageRights, exclusivity: r.exclusivity, paymentTerms: r.paymentTerms, missing: r.missing, reply: r.reply }));
+
+async function sortInbox() {
+  say("Sort my inbox", "me");
+  const bubble = say("On it! Reading your mail...");
+  const status = bubble.firstChild, queue = [...emails], done = [], failed = [];
+  let count = 0;
+  const worker = async () => {
+    for (let email; (email = queue.shift()); ) {
+      try { done.push({ email, r: await post("/api/analyze", { id: email.id }) }); }
+      catch (err) { failed.push(err.message); }
+      status.textContent = "On it! Read " + ++count + " of " + emails.length + "...";
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  const order = ["REAL_DEAL", "NEEDS_INFO", "GIFTED", "SCAM", "SPAM"];
+  done.sort((a, b) => order.indexOf(a.r.label) - order.indexOf(b.r.label) || a.email.id - b.email.id);
+  sorted = [...done, ...sorted.filter((s) => s.email.id === 0)];
+  const n = (label) => done.filter((d) => d.r.label === label).length;
+  status.textContent = done.length
+    ? "All sorted! " + n("REAL_DEAL") + " real deals on top, " + n("NEEDS_INFO") + " need more info, " + n("SCAM") + " look like scams (please don't click those). Tap any card to open it."
+    : "Uh oh, I couldn't read your mail. " + failed[0];
+  if (done.length && failed.length) status.textContent += " I couldn't read " + failed.length + ", so check those by hand.";
+  done.forEach((d) => bubble.append(card(d)));
+  bubble.parentElement.scrollIntoView({ block: "start" });
+}
+
+async function send(text) {
+  say(text.length > 300 ? text.slice(0, 300) + "..." : text, "me");
+  const bubble = say("Hmm, let me look...");
+  try {
+    if (pasting) {
+      pasting = false; $("msg").placeholder = "Ask me anything about your inbox";
+      const email = { id: 0, fromName: "Pasted email", subject: text.split("\n")[0].slice(0, 70), body: text };
+      const item = { email, r: await post("/api/analyze", { pasted: text }) };
+      sorted = [...sorted.filter((s) => s.email.id !== 0), item];
+      bubble.firstChild.textContent = "Here's what I found!";
+      const c = card(item); c.open = true; bubble.append(c);
+    } else {
+      const out = await post("/api/chat", { message: text, inbox: summary(), history });
+      bubble.firstChild.textContent = out.answer;
+      history.push({ manager: text, desky: out.answer });
+      const item = sorted.find((s) => s.email.id === out.emailId);
+      if (item && out.newDraft) { item.r.reply = out.newDraft; const c = card(item); c.open = true; bubble.append(c); }
+    }
+  } catch (err) { bubble.firstChild.textContent = "Uh oh. " + err.message; }
+  bubble.parentElement.scrollIntoView({ block: "start" });
+}
+
+async function lock(task) {
+  if (busy) return;
+  busy = true;
+  document.querySelectorAll("footer button").forEach((b) => (b.disabled = true));
+  try { await task(); }
+  finally { busy = false; document.querySelectorAll("footer button").forEach((b) => (b.disabled = false)); }
+}
+
+const chip = (label, fn) => { const b = el("button", label); b.type = "button"; b.onclick = fn; $("chips").append(b); };
+chip("Sort my inbox", () => lock(sortInbox));
+chip("What should I answer first?", () => lock(() => send("What should I answer first, and why?")));
+chip("Any scams?", () => lock(() => send("Are there any scams I should watch out for?")));
+chip("Check a pasted email", () => { pasting = true; $("msg").placeholder = "Paste a made-up brand email here"; $("msg").focus(); });
+
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  const text = $("msg").value.trim();
+  if (!text || busy) return;
+  $("msg").value = ""; $("msg").rows = 1;
+  lock(() => send(text));
+};
+$("msg").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !pasting) { e.preventDefault(); $("form").requestSubmit(); } };
+$("msg").oninput = () => { $("msg").rows = Math.min(6, $("msg").value.split("\n").length); };
+
+fetch("/api/emails").then((r) => r.json()).then((list) => {
+  emails = list;
+  say("Hi, I'm Desky! 👋 You've got " + list.length + " brand emails waiting. Want me to sort them and put the good deals on top?");
+});
+</script>
+</body>
+</html>

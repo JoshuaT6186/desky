@@ -1,0 +1,7 @@
+{
+  "name": "deal-desk",
+  "version": "1.0.0",
+  "description": "Sorts made-up brand emails, pulls out deal terms and drafts replies for a human to approve.",
+  "scripts": { "start": "node server.js", "eval": "node eval.js" },
+  "engines": { "node": ">=18" }
+}
