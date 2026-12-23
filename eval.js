@@ -3,7 +3,8 @@ const emails = require("./data/emails.json");
 
 (async () => {
   let right = 0;
-  for (const e of emails) {
+  const queue = [...emails];
+  const worker = async () => { for (let e; (e = queue.shift()); ) {
     try {
       const r = await analyze(e);
       const ok = r.label === e.expected;
@@ -12,6 +13,7 @@ const emails = require("./data/emails.json");
     } catch (err) {
       console.log(`ERROR #${e.id} ${err.message}`);
     }
-  }
+  } };
+  await Promise.all(Array.from({ length: 5 }, worker));
   console.log(`\n${right}/${emails.length} labels correct`);
 })();

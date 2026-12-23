@@ -3,59 +3,482 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Desky, your deal buddy</title>
+<link rel="icon" id="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-  *{box-sizing:border-box} body{margin:0;font:15px/1.5 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;background:#fffaf3;color:#22201c;height:100dvh;display:flex;flex-direction:column}
-  header{display:flex;gap:12px;align-items:center;padding:12px 20px;border-bottom:1px solid #efe6d8;background:#fff}
-  header b{font-size:19px} header small{display:block;color:#7a7368}
-  #thread{flex:1;overflow-y:auto;padding:22px 16px} .col{max-width:720px;margin:0 auto}
-  .row{display:flex;gap:10px;margin:0 0 14px;animation:in .25s ease-out} .row.me{justify-content:flex-end}
-  @keyframes in{from{opacity:0;transform:translateY(8px)}}
-  @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-  .me .bubble{background:#efece5;border-radius:20px;padding:10px 16px;max-width:80%;white-space:pre-wrap}
-  .bot .bubble{flex:1;min-width:0;padding-top:4px}
-  .face{flex:none;width:36px;height:36px}
-  .card{border:1.5px solid #ecdfcb;background:#fff;border-radius:16px;margin-top:10px;overflow:hidden}
-  summary{cursor:pointer;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap} summary span.t{flex:1;min-width:150px}
-  summary small{display:block;color:#7a7368}
-  .in{padding:0 14px 14px} pre{white-space:pre-wrap;font:inherit;background:#faf7f1;border-radius:10px;padding:10px}
-  .tag{font-size:12px;font-weight:800;padding:2px 10px;border-radius:99px;background:#eceae4}
-  .REAL_DEAL{background:#cdf0d6}.NEEDS_INFO{background:#ffe9a8}.GIFTED{background:#d7e6ff}.SCAM{background:#ffd0c9}
-  dl{display:grid;grid-template-columns:120px 1fr;gap:3px 10px} dt{color:#7a7368} dd{margin:0}
-  .flag{color:#a32b1b;font-weight:700}
-  button{font:inherit;cursor:pointer;border-radius:99px;border:1.5px solid #e3d8c4;background:#fff;padding:7px 15px;color:inherit}
-  button:hover{border-color:#22201c} button:disabled{opacity:.5;cursor:default}
-  .primary{background:#22201c;color:#fff;border-color:#22201c}
-  textarea{width:100%;font:inherit;border-radius:12px;border:1.5px solid #e3d8c4;padding:10px}
-  footer{padding:10px 16px 16px} #chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-  form{display:flex;gap:8px;align-items:flex-end;background:#fff;border:1.5px solid #e3d8c4;border-radius:24px;padding:8px}
-  form textarea{border:0;resize:none;outline:none;padding:7px 10px}
+  :root{--ink:#22201c;--soft:#625e56;--line:#efedea;--edge:#d6d3cc;--ground:#edebe7;--wash:#f1f0ed}
+  *{box-sizing:border-box} [hidden]{display:none!important}
+  body{margin:0;background:var(--ground);color:var(--ink);font:400 14px/20px Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+  h1,h2,h3,p,dl,dd{margin:0}
+  button,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;border-radius:9px;background:transparent;font-weight:500;transition:background-color .15s,transform .15s}
+  button:hover{background:var(--wash)} button:active{transform:scale(.98)}
+  button:disabled{opacity:.5;cursor:default;transform:none}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .ink{background:var(--ink);color:#fff;font-weight:600;min-height:38px;padding:0 16px} .ink:hover{background:#403c35}
+  textarea{outline:none;border:0;background:transparent;resize:none;display:block;width:100%}
+  textarea::placeholder{color:#6b675f;opacity:1}
+  ::selection{background:#ffdf94}
+  .soft{color:var(--soft)} .small{font-size:13px}
+  .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#8a867e}
+  .dot.REAL_DEAL{background:#1f9d57}.dot.NEEDS_INFO{background:#d99000}.dot.GIFTED{background:#3b7ddd}.dot.SCAM{background:#d64531}
+  .edge{border:1px solid var(--edge)} .edge:focus-within{border-color:var(--ink)}
+
+  .app{display:grid;grid-template-columns:272px minmax(0,1fr) 340px;gap:8px;padding:8px;height:100dvh}
+  .panel{background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(34,32,28,.07)}
+
+  #inbox{overflow-y:auto;padding:12px 4px 8px;display:flex;flex-direction:column;gap:12px}
+  .top{padding:0 10px;display:flex;align-items:baseline;justify-content:space-between} .top h1{font-size:15px;font-weight:600}
+  #sort{margin:0 6px;flex:none}
+  .group h2{padding:0 10px 4px;font-size:13px;font-weight:500;color:var(--soft);display:flex;align-items:center;gap:8px} .group h2 span:nth-child(2){flex:1}
+  .mail{width:100%;text-align:left;padding:5px 10px;display:flex;gap:10px;line-height:18px;font-weight:400;margin-bottom:1px}
+  .mail:hover{background:#e3e1dc} .mail.on{background:#fff;box-shadow:0 1px 2px rgba(34,32,28,.12)}
+  .mail>span:first-child{flex:1;min-width:0} .mail b{font-weight:500} .mail .side{font-weight:500}
+  .mail b,.mail small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .mail small{font-size:13px;line-height:17px;color:var(--soft)}
+
+  .mail.new b,.mail.new .side{font-weight:700} .mail.new small{color:var(--ink)}
+  #reset{align-self:flex-start;margin:4px 0 4px;padding:8px 10px;color:var(--soft);font-size:13px}
+
+  #deal{overflow-y:auto;display:flex;flex-direction:column}
+  .bar{position:sticky;top:0;background:#fff;z-index:1;border-radius:12px 12px 0 0;min-height:48px;padding:6px 12px 6px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .bar .name{flex:1;font-weight:500}
+  .sq{width:36px;height:36px;padding:0;display:grid;place-items:center}
+  #back{display:none;padding:0 10px;height:36px;margin-left:-10px}
+  .page{width:100%;max-width:688px;margin:0 auto;padding:36px 24px 28px;display:flex;flex-direction:column}
+  .page h2{font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+  .from{margin-top:6px;color:var(--soft);overflow-wrap:anywhere} .from span{margin-left:8px}
+  .careful{margin-top:24px;border-radius:12px;background:#fdf0ed;padding:16px 18px;color:#7d1f10} .careful h3{font-size:14px;font-weight:600;margin-bottom:6px}
+  .terms{margin-top:24px;border-top:1px solid var(--line)}
+  .terms div{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line)} .terms dt{color:var(--soft)} .terms dd{font-weight:500;overflow-wrap:anywhere}
+  .none{font-weight:400;font-size:13px;color:var(--soft);border:1px dashed #aaa59a;border-radius:7px;padding:1px 8px}
+  .toggle{align-self:flex-start;margin:10px 0 0 -10px;padding:8px 10px}
+  .body{margin-top:6px;border-radius:12px;background:#f6f5f2;padding:16px 18px;font-size:15px;line-height:23px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .turn{margin-top:16px} .turn h3{padding:0 2px;font-size:13px;font-weight:500;color:var(--soft);display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;outline:none}
+  .turn.us{margin-left:32px} .turn.us .body{background:#fff;border:1px solid var(--line)}
+  .waiting{margin-top:20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px} .waiting span{flex:1 1 200px} .waiting button{min-height:38px;padding:0 16px;border:1px solid var(--edge)} .waiting .ink{border-color:var(--ink)}
+  .draft{margin-top:20px;border-radius:14px;box-shadow:0 10px 28px -16px rgba(34,32,28,.28)}
+  .draft label{display:block;padding:14px 18px 0;font-size:13px;color:var(--soft)}
+  .draft textarea{padding:8px 18px;font-size:15px;line-height:23px;overflow:hidden}
+  .draft footer{padding:8px 10px 10px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px} .draft footer span{flex:1 1 160px;overflow-wrap:anywhere;outline:none}
+  .draft footer button{min-height:38px;padding:0 16px}
+  .hello{margin:auto;padding:32px 24px;text-align:center;max-width:420px} .hello .desky{width:240px;margin:0 auto 20px}
+  .hello h2{font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.02em} .hello p{margin:8px 0 20px;font-size:15px;line-height:22px;color:var(--soft)}
+
+  #buddy{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .hi{flex:none;background:#bfe3f7;padding:16px 14px 6px 18px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .hi h2{font-size:24px;line-height:30px;font-weight:700;letter-spacing:-.02em} .hi p{margin-top:2px;font-weight:500}
+  #face{width:148px;flex:none}
+  #note{flex:none;max-height:30%;overflow-y:auto;padding:14px 18px;border-bottom:1px solid var(--line);font-size:15px;line-height:22px}
+  #thread{flex:1;min-height:0;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px;font-size:15px;line-height:22px}
+  #thread p{white-space:pre-wrap;overflow-wrap:anywhere} #thread .me{align-self:flex-end;max-width:88%;background:var(--wash);padding:8px 14px;border-radius:14px}
+  #thread button{align-self:flex-start;margin-top:-6px;padding:6px 14px;border:1px solid var(--edge);font-size:14px}
+  .talk{flex:none;padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+  #asks{display:flex;flex-direction:column} #asks button{text-align:left;padding:9px 8px;display:flex;justify-content:space-between;align-items:center} #asks svg{color:var(--soft)}
+  #pasting{display:flex;align-items:center;justify-content:space-between;padding-left:8px} #pasting button{padding:6px 10px}
+  form{border-radius:13px;padding:5px;display:flex;align-items:flex-end;gap:4px} form textarea{flex:1;min-width:0;padding:8px 10px;font-size:15px;line-height:22px;max-height:170px}
+  form .ink{flex:none;width:38px;padding:0;display:grid;place-items:center}
+
+  .desky svg{display:block;width:100%;height:auto;overflow:visible}
+  .desky .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+  .hop{animation:hop .45s ease-out}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+  @keyframes hop{0%{transform:translateY(0) scale(1.05,.93)}45%{transform:translateY(-9px) scale(.98,1.03)}100%{transform:none}}
+
+  @media(min-width:981px){.fresh #sort{display:none}} /* The welcome panel already has this button. */
+
+  /* Small screens: Desky on top, then the inbox or the open email, then the chat. */
+  @media(max-width:980px){
+    .app{display:flex;flex-direction:column;height:auto;min-height:100dvh}
+    #buddy{display:contents} #inbox,#deal{overflow:visible}
+    .hi{order:1;border-radius:12px} #face{width:104px} #note{order:2;max-height:none;background:#fff;border:0;border-radius:12px}
+    #inbox{order:3} #deal{order:3;display:none}
+    #thread{order:4;overflow:visible;flex:none;background:#fff;border-radius:12px} .talk{order:5;background:#fff;border-radius:12px;padding-top:8px}
+    .reading #inbox{display:none} .reading #deal{display:flex} .app:not(.reading) #note{display:none} #back{display:block}
+    .mail{padding-block:7px} .sq,#back,.ink,.draft footer button,.waiting button,#thread button,#reset{min-height:44px} .sq,form .ink{width:44px} .page{padding:24px 18px}
+    .terms div{grid-template-columns:104px minmax(0,1fr)} form textarea,.draft textarea{font-size:16px}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><span id="logo"></span><div><b>Desky</b><small>Your deal buddy. Made-up emails only, and I never send anything.</small></div></header>
-<main id="thread" aria-live="polite"><div class="col" id="col"></div></main>
-<footer><div class="col">
-  <div id="chips"></div>
-  <form id="form"><textarea id="msg" rows="1" aria-label="Message Desky" placeholder="Ask me anything about your inbox"></textarea><button class="primary">Send</button></form>
-</div></footer>
+<div class="app" id="app">
+  <nav id="inbox" aria-label="Inbox">
+    <div class="top"><h1>Maya's inbox</h1><span class="soft small" id="count" role="status"></span></div>
+    <button class="ink" id="sort" hidden></button>
+    <div id="groups"></div>
+    <button type="button" id="reset" hidden>Reset demo</button>
+  </nav>
+  <main id="deal" class="panel"></main>
+  <aside id="buddy" class="panel" aria-label="Desky">
+    <div class="hi"><div><h2>Desky</h2><p>You approve, I send.</p></div><div id="face" class="desky"></div></div>
+    <p id="note" hidden></p>
+    <div id="thread" role="log" aria-live="polite" aria-label="Chat with Desky"></div>
+    <div class="talk">
+      <div id="asks"></div>
+      <div id="pasting" hidden><span class="soft small">Checking a pasted email</span><button type="button" id="cancel">Cancel</button></div>
+      <form id="form" class="edge"><textarea id="msg" rows="1" aria-label="Message Desky"></textarea><button class="ink" id="send" aria-label="Send message"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button></form>
+    </div>
+  </aside>
+</div>
 <script>
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
-// A little envelope with a face. Fixed markup, never built from email text.
-const FACE = '<svg class="face" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="8" width="34" height="26" rx="8" fill="#ffc857" stroke="#22201c" stroke-width="2"/><path d="M5 12l15 10 15-10" fill="none" stroke="#22201c" stroke-width="2"/><circle cx="14" cy="24" r="2" fill="#22201c"/><circle cx="26" cy="24" r="2" fill="#22201c"/><path d="M15 28q5 4 10 0" fill="none" stroke="#22201c" stroke-width="2" stroke-linecap="round"/></svg>';
-$("logo").innerHTML = FACE;
+const icon = (d) => '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
 
-let emails = [], sorted = [], history = [], pasting = false, busy = false;
-const scroll = () => { $("thread").scrollTop = $("thread").scrollHeight; };
-
-function say(text, who = "bot") {
-  const row = el("div", "", "row " + who);
-  if (who === "bot") row.innerHTML = FACE;
-  const bubble = el("div", "", "bubble");
-  bubble.append(el("div", text));
-  row.append(bubble); $("col").append(row); scroll();
-  return bubble;
+// ---- Desky, the mascot. Fixed markup, never built from email text. ----
+const MOODS = {
+  happy: { say: "Desky smiling", arms: [24, 24], look: [5, 2], r: 21, grin: "M97 160H143Q143 186 120 186Q97 186 97 160Z", tongue: "M106 180Q120 168 134 180Q128 186 120 186Q112 186 106 180Z" },
+  excited: { say: "Desky cheering", arms: [150, 150], look: [3, -4], r: 24, grin: "M90 158H150Q150 194 120 194Q90 194 90 158Z", tongue: "M101 185Q120 169 139 185Q131 194 120 194Q109 194 101 185Z" },
+  curious: { say: "Desky wondering", arms: [18, 128], tilt: -6, look: [9, -10], r: 19, brows: "M56 64Q74 60 92 66M144 58Q162 47 182 58", line: "M108 170Q120 163 133 169" },
+  smitten: { say: "Desky with heart eyes", arms: [36, 36], hearts: true, grin: "M95 159H145Q145 188 120 188Q95 188 95 159Z", tongue: "M105 181Q120 168 135 181Q129 188 120 188Q111 188 105 181Z" },
+  alarmed: { say: "Desky alarmed", arms: [150, 150], sweat: true, look: [2, 0], r: 11, brows: "M50 62Q66 48 92 52M148 52Q174 48 190 62", line: "M96 174q6-9 12 0t12 0t12 0t12 0" },
+  sleepy: { say: "Desky unimpressed", arms: [10, 10], half: true, look: [0, 8], r: 19, line: "M106 170H134" },
+  proud: { say: "Desky beaming", arms: [36, 36], shut: true, grin: "M92 158H148Q148 190 120 190Q92 190 92 158Z", tongue: "M103 182Q120 168 137 182Q130 190 120 190Q110 190 103 182Z" },
+};
+function desky(mood, faceOnly) {
+  const m = MOODS[mood], both = (draw) => draw(79) + draw(161);
+  const pupil = (x) => { const [dx, dy] = m.look, g = m.r * 0.38; return `<circle cx="${x + dx}" cy="${106 + dy}" r="${m.r}" fill="#2b2118"/><circle cx="${x + dx + g}" cy="${106 + dy - g}" r="${m.r * 0.33}" fill="#fff"/>`; };
+  const heart = (x) => `<path d="M${x} 128l-19-19a12.5 12.5 0 0 1 19-16a12.5 12.5 0 0 1 19 16z" fill="#e8452f"/>`;
+  const lid = (x) => `<path d="M${x - 37} 106A37 37 0 0 1 ${x + 37} 106Z" fill="#f0a000"/>`;
+  const eyes = m.shut
+    ? '<path d="M54 114Q79 84 104 114M136 114Q161 84 186 114" fill="none" stroke="#2b2118" stroke-width="10" stroke-linecap="round"/>'
+    : both((x) => `<circle cx="${x}" cy="106" r="37" fill="#fff"/>`) + both(m.hearts ? heart : pupil) + (m.half ? both(lid) : "");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${faceOnly ? "20 28 200 200" : "0 0 240 240"}" role="img" aria-label="${m.say}">`
+    + (faceOnly ? "" : '<ellipse cx="120" cy="227" rx="70" ry="7" fill="#22201c" opacity=".12"/><rect x="64" y="198" width="44" height="28" rx="14" fill="#f07f13"/><rect x="132" y="198" width="44" height="28" rx="14" fill="#f07f13"/>')
+    + `<g transform="rotate(${m.tilt || 0} 120 200)">`
+    + (faceOnly ? "" : `<g fill="#f0a000"><rect transform="rotate(${m.arms[0]} 38 122)" x="18" y="104" width="36" height="84" rx="18"/><rect transform="rotate(${-m.arms[1]} 202 122)" x="186" y="104" width="36" height="84" rx="18"/></g>`)
+    + '<path d="M58 44H182Q212 44 212 74V164Q212 212 164 212H76Q28 212 28 164V74Q28 44 58 44Z" fill="#f0a000"/><path d="M58 44H182Q212 44 212 74V154Q212 202 164 202H76Q28 202 28 154V74Q28 44 58 44Z" fill="#ffc629"/>'
+    + '<path d="M50 194L110 153Q120 146 130 153L190 194Q179 202 164 202H76Q61 202 50 194Z" fill="#ffd968"/><path d="M34 55H206L211 66L134 140Q120 152 106 140L29 66Z" fill="#e69500"/><path d="M58 44H182Q198 44 206 55L132 128Q120 139 108 128L34 55Q42 44 58 44Z" fill="#f7a90d"/>'
+    + `<g class="eyes">${eyes}</g>`
+    + (m.brows ? `<path d="${m.brows}" fill="none" stroke="#2b2118" stroke-width="9" stroke-linecap="round"/>` : "")
+    + '<circle cx="120" cy="136" r="13" fill="#e8452f"/><path d="M120 143l-6-6a3.9 3.9 0 0 1 6-5a3.9 3.9 0 0 1 6 5z" fill="#ffc9bd"/>'
+    + (m.grin ? `<path d="${m.grin}" fill="#5e1f14"/><path d="${m.tongue}" fill="#ff7d66"/>` : `<path d="${m.line}" fill="none" stroke="#5e1f14" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`)
+    + (m.sweat ? '<path d="M203 40q13 17 13 25a13 13 0 0 1-26 0q0-8 13-25z" fill="#4aa8ee"/>' : "")
+    + "</g></svg>";
 }
+$("icon").href = "data:image/svg+xml," + encodeURIComponent(desky("happy", true));
+
+// ---- State ----
+const KINDS = [["REAL_DEAL", "Real deals", "Real deal"], ["NEEDS_INFO", "Needs info", "Needs info"], ["GIFTED", "Gifted", "Gifted"], ["SCAM", "Scams", "Scam"], ["SPAM", "Spam", "Spam"]];
+const SHY = "Ask about your inbox", PASTE = "Paste a made-up brand email here";
+let emails = [], history = [], pasting = false, busy = false, thinking = false, progress = "";
+let at = null, showEmail = false, shownMood = "";
+let upcoming = [], start = 0, nextMailAt = 0; // Emails that have not arrived yet, first visit, next arrival.
+// email id -> { email, r, thread, status, ... }. A pasted email has id 0.
+// thread holds what came after the first email: { who: "us" | "them", text, at }. r.reply is the unsent draft.
+// Sending is simulated: "sending" can be undone, then the reply joins the thread. No email leaves the app.
+const sorted = new Map();
+const SECOND = 1000, DAY = 86400000, UNDO_MS = 5 * SECOND, MAX_ANSWERS = 3;
+const between = (a, b) => Date.now() + (a + Math.random() * (b - a)) * SECOND;
+const waiting = (i) => !i.status && !!i.thread?.length && i.thread[i.thread.length - 1].who === "us";
+const answers = (i) => i.thread.filter((m) => m.who === "them").length;
+const lastAt = (i) => Math.max(i.email.at, ...(i.thread || []).filter((m) => m.who === "them").map((m) => m.at));
+const when = (at) => {
+  const d = new Date(at), time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / DAY);
+  return days <= 0 ? time : days === 1 ? "Yesterday, " + time : d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + time;
+};
+
+const groups = () => {
+  const by = (a, b) => lastAt(b) - lastAt(a);
+  const out = KINDS.map(([label, name]) => ({ label, name, items: [...sorted.values()].filter((s) => s.r.label === label).sort(by) }));
+  out.push({ label: "", name: "Not sorted yet", items: emails.filter((e) => !sorted.has(e.id)).map((email) => ({ email })).sort(by) });
+  return out.filter((g) => g.items.length);
+};
+const flat = () => groups().flatMap((g) => g.items);
+const current = () => flat().find((i) => i.email.id === at);
+const money = (r) => (/[$€£]\s?\d[\d,.]*\d?k?/i.exec(r.pay || "") || [""])[0].replace(/[.,]$/, "");
+const worth = (r) => parseFloat(money(r).replace(/[^\d.]/g, "")) * (/k$/i.test(money(r)) ? 1000 : 1) || 0;
+
+function mood() {
+  if (thinking) return "curious";
+  const item = current();
+  if (!item || !item.r) return "happy";
+  if (item.status) return "excited";
+  if (waiting(item)) return item.nudge ? "curious" : "proud";
+  if (item.r.label === "REAL_DEAL") {
+    const others = [...sorted.values()].filter((s) => s !== item && s.r.label === "REAL_DEAL");
+    return worth(item.r) && others.length && others.every((o) => worth(o.r) < worth(item.r)) ? "excited" : "happy";
+  }
+  return { NEEDS_INFO: "curious", GIFTED: "smitten", SCAM: "alarmed", SPAM: "sleepy" }[item.r.label];
+}
+
+// ---- Drawing ----
+function drawBuddy() {
+  const next = mood(), item = current(), key = next + (thinking ? "" : at);
+  if (key !== shownMood) {
+    shownMood = key;
+    const n = el("div", "", "hop"); n.innerHTML = desky(next);
+    $("face").replaceChildren(n);
+  }
+  $("note").hidden = !(item && item.r);
+  $("note").textContent = item && item.r ? item.r.reason : "";
+}
+
+function drawInbox() {
+  const focused = document.activeElement && document.activeElement.dataset.id;
+  $("groups").replaceChildren(...groups().map((g) => {
+    const box = el("section", "", "group"), h = el("h2");
+    h.append(el("span", "", "dot " + g.label), el("span", g.name), el("span", String(g.items.length)));
+    box.append(h, ...g.items.map((i) => {
+      const b = el("button", "", "mail" + (i.email.id === at ? " on" : "") + (i.email.unread ? " new" : "")), t = el("span");
+      b.type = "button"; b.dataset.id = i.email.id; if (i.email.id === at) b.setAttribute("aria-current", "true");
+      if (i.email.unread) b.setAttribute("aria-description", "Unread");
+      t.append(el("b", i.email.fromName), el("small", i.email.subject));
+      b.append(t, el("span", i.status ? "Sending" : waiting(i) ? (i.nudge ? "No answer" : "Sent") : i.r && ["REAL_DEAL", "NEEDS_INFO"].includes(i.r.label) ? (/around|about|approx|~/i.test(i.r.pay) && money(i.r) ? "~" : "") + money(i.r) : "", "side"));
+      b.onclick = () => open(i.email.id);
+      return b;
+    }));
+    return box;
+  }));
+  $("groups").style.cssText = "display:flex;flex-direction:column;gap:12px";
+  if (focused) $("groups").querySelector('[data-id="' + focused + '"]')?.focus({ preventScroll: true });
+  const left = emails.filter((e) => !sorted.has(e.id) && !reading.has(e.id)).length, unread = emails.filter((e) => e.unread).length;
+  $("count").textContent = progress || (at === null && left === emails.length ? emails.length + " waiting" : unread ? unread + " unread" : "All read");
+  $("sort").hidden = !emails.length || !left;
+  $("sort").textContent = progress ? "Sorting..." : left === emails.length ? "Sort my inbox" : "Sort the last " + left;
+  $("reset").hidden = !sorted.size;
+  document.title = (unread && sorted.size ? "(" + unread + ") " : "") + "Desky, your deal buddy";
+  dirty = true;
+}
+
+const fit = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
+
+function drawDeal() {
+  const item = current(), main = $("deal");
+  if (!item) {
+    const box = el("div", "", "hello"), art = el("div", "", "desky"); art.innerHTML = desky(progress ? "curious" : "excited");
+    box.append(art, el("h2", progress ? "Reading your mail" : emails.length + " brand emails waiting"), el("p", progress ? "Good deals go on top. Scams get flagged." : "I'll put the good deals on top, flag the scams and draft replies you can send in one click."));
+    if (!progress) { const b = el("button", "Sort my inbox", "ink"); b.type = "button"; b.disabled = busy; b.dataset.lock = ""; b.onclick = () => lock(sortInbox); box.append(b); }
+    return main.replaceChildren(box);
+  }
+  const { email, r } = item, list = flat(), n = list.indexOf(list.find((i) => i.email.id === at));
+  const bar = el("div", "", "bar"), back = el("button", "Back to inbox");
+  back.type = "button"; back.id = "back"; back.onclick = () => { $("app").classList.remove("reading"); scrollTo(0, 0); $("groups").querySelector(".on")?.focus(); };
+  const step = (label, d, by) => { const b = el("button", "", "sq"); b.type = "button"; b.setAttribute("aria-label", label); b.innerHTML = icon(d); b.onclick = () => { open(list[(n + by + list.length) % list.length].email.id); $("deal").querySelector('[aria-label="' + label + '"]').focus(); }; return b; };
+  bar.append(back, el("span", "", "dot " + (r ? r.label : "")), el("span", r ? KINDS.find((k) => k[0] === r.label)[2] : "Not sorted yet", "name"), el("span", n + 1 + " of " + list.length, "soft small"), step("Previous email", "M4 10l4-4 4 4", -1), step("Next email", "M4 6l4 4 4-4", 1));
+
+  const page = el("div", "", "page"), from = el("p", email.fromName, "from");
+  if (email.fromEmail) from.append(el("span", email.fromEmail));
+  from.append(el("span", when(email.at)));
+  page.append(el("h2", email.subject), from);
+  if (r && (r.flags.length || r.label === "SCAM")) {
+    const c = el("div", "", "careful"); c.append(el("h3", "Careful with this one"));
+    (r.flags.length ? r.flags : ["This looks like a scam"]).forEach((f) => c.append(el("p", f)));
+    page.append(c);
+  }
+  if (r && r.label !== "SCAM" && r.label !== "SPAM") {
+    const dl = el("dl", "", "terms");
+    const rows = [["Pay", r.pay], ["Deliverables", r.deliverables], ["Deadline", r.deadline], ["Usage rights", r.usageRights], ["Exclusivity", r.exclusivity], ["Payment", r.paymentTerms]];
+    if (r.missing.length) rows.push(["Still missing", r.missing.join(", ")]);
+    rows.forEach(([k, v]) => { const d = el("div"), dd = el("dd", v || ""); if (!v) dd.append(el("span", "Not stated", "none")); d.append(el("dt", k), dd); dl.append(d); });
+    page.append(dl);
+  }
+  if (r) {
+    const t = el("button", showEmail ? "Hide their email" : "Read their email", "toggle"); t.type = "button"; t.setAttribute("aria-expanded", showEmail);
+    t.onclick = () => { showEmail = !showEmail; drawDeal(); $("deal").querySelector(".toggle").focus(); };
+    page.append(t);
+  }
+  if (!r || showEmail) { const b = el("div", email.body, "body"); if (!r) b.style.marginTop = "24px"; page.append(b); }
+  for (const m of item.thread || []) {
+    const box = el("section", "", "turn " + m.who), h = el("h3");
+    h.append(el("span", m.who === "us" ? "You replied" : email.fromName), el("span", (m.who === "us" ? "Sent " : "") + when(m.at)));
+    h.tabIndex = -1; box.append(h, el("div", m.text, "body")); page.append(box);
+  }
+  let draft;
+  const mayReply = r && !["SCAM", "SPAM"].includes(r.label);
+  if (mayReply && waiting(item) && !r.reply) {
+    const box = el("div", "", "waiting"), b = el("button", item.writing ? "Writing..." : "Write a nudge", item.nudge ? "ink" : "");
+    b.type = "button"; b.disabled = !!item.writing; b.onclick = () => writeNudge(email.id);
+    const done = answers(item) >= MAX_ANSWERS;
+    box.append(el("span", done ? "All settled with " + email.fromName + " for now." : item.nudge ? quietFor(item) : "Waiting for " + email.fromName + " to answer.", "soft"));
+    if (!done) box.append(b);
+    page.append(box);
+  } else if (mayReply && (r.reply || item.status || !waiting(item))) {
+    const box = el("section", "", "draft edge"), label = el("label", (waiting(item) ? "Nudge to " : "Draft reply to ") + email.fromName), foot = el("footer");
+    box.setAttribute("aria-label", "Draft reply");
+    draft = el("textarea"); draft.id = "draft"; label.htmlFor = "draft"; draft.value = r.reply; draft.readOnly = !!item.status;
+    const sending = item.status === "sending", status = el("span", sending ? "Sending..." : email.fromEmail ? "To " + email.fromEmail : "No address on a pasted email", "soft small");
+    const action = el("button", sending ? "Undo" : email.fromEmail ? "Send reply" : "Copy reply", sending ? "" : "ink");
+    action.type = "button"; action.disabled = !r.reply.trim();
+    draft.oninput = () => { r.reply = draft.value; fit(draft); action.disabled = !draft.value.trim(); dirty = true; };
+    // A pasted email has no address to reply to, so it can only be copied.
+    action.onclick = sending ? () => undoSend(item) : email.fromEmail ? () => sendReply(item) : async () => {
+      try { await navigator.clipboard.writeText(r.reply); status.textContent = "Copied"; } catch { draft.select(); status.textContent = "Press Ctrl or Cmd + C to copy"; }
+    };
+    foot.append(status, action); box.append(label, draft, foot); page.append(box);
+  }
+  main.replaceChildren(bar, page);
+  if (draft) fit(draft);
+}
+const draw = () => { $("app").classList.toggle("fresh", at === null); drawInbox(); drawDeal(); drawBuddy(); };
+
+function open(id) {
+  at = id; showEmail = false;
+  const email = current()?.email; if (email) email.unread = false;
+  $("app").classList.add("reading");
+  draw(); $("deal").scrollTop = 0;
+  if (matchMedia("(max-width:980px)").matches) scrollTo(0, 0);
+}
+
+// ---- Sending (pretend) ----
+const focusAction = () => $("deal").querySelector(".draft footer button")?.focus();
+const typingIn = (item) => at === item.email.id && document.activeElement?.id === "draft";
+const viewing = (id) => at === id && !document.hidden && (!matchMedia("(max-width:980px)").matches || $("app").classList.contains("reading"));
+// Redraw the open email only if it is the one that changed, so typing elsewhere isn't interrupted.
+const refresh = (id) => { drawInbox(); if (at === id) drawDeal(); drawBuddy(); };
+
+function sendReply(item) { item.status = "sending"; item.sendAt = Date.now() + UNDO_MS; draw(); focusAction(); }
+function undoSend(item) { item.status = ""; draw(); focusAction(); }
+function finishSend(item) {
+  const { email, r, thread } = item, focused = at === email.id && !!document.activeElement?.closest(".draft");
+  thread.push({ who: "us", text: r.reply, at: item.sendAt });
+  Object.assign(item, { status: "", nudge: false, nudgeAt: 0, replyAt: 0, tries: 0 }); r.reply = "";
+  // Some brands go quiet after the first reply and only answer a nudge.
+  if (email.quiet && thread.length === 1) item.nudgeAt = between(45, 60);
+  else if (answers(item) < MAX_ANSWERS) item.replyAt = between(15, 30);
+  refresh(email.id);
+  if (focused) [...$("deal").querySelectorAll(".turn h3")].pop().focus({ preventScroll: true });
+  say("Sent! Your reply is on its way to " + email.fromName + ".");
+}
+
+// ---- Things that happen while you work ----
+const reading = new Set(); // Ids of new arrivals Desky is reading right now.
+const quietFor = (item) => {
+  const days = Math.floor((Date.now() - item.thread[item.thread.length - 1].at) / DAY);
+  return days ? item.email.fromName + " hasn't answered in " + days + (days === 1 ? " day." : " days.") : "No answer from " + item.email.fromName + " yet.";
+};
+
+async function readMail(email) {
+  // Some sample emails were already answered days ago and then went quiet.
+  const thread = email.replied ? [{ who: "us", text: email.replied.text, at: start - email.replied.ago * 60000 }] : [];
+  const r = await post("/api/analyze", { id: email.id, thread });
+  const item = { email, r, thread, status: "" };
+  if (thread.length) { r.reply = ""; item.nudgeAt = between(8, 25); }
+  sorted.set(email.id, item);
+  return item;
+}
+
+async function brandAnswers(item) {
+  const { email, thread } = item, count = thread.length;
+  item.replyAt = 0;
+  try {
+    const { text } = await post("/api/brand-reply", { id: email.id, thread });
+    const next = [...thread, { who: "them", text, at: Date.now() }], r = await post("/api/analyze", { id: email.id, thread: next });
+    // Something was typed or sent in the meantime: don't talk over it.
+    if (thread.length !== count) return;
+    if (item.status || typingIn(item)) { item.replyAt = between(8, 12); return; }
+    const better = r.label === "REAL_DEAL" && item.r.label !== "REAL_DEAL";
+    Object.assign(item, { r, thread: next, nudge: false, nudgeAt: 0 });
+    email.unread = !viewing(email.id);
+    refresh(email.id);
+    say(email.fromName + " wrote back! " + (r.label === "SCAM" ? "Something looks off, so please be careful." : better ? "It looks like a real deal now." : r.reply ? "I drafted an answer for you." : "Have a look."), "", { label: "Open it", id: email.id });
+  } catch {
+    item.tries = (item.tries || 0) + 1;
+    if (item.tries < 3) item.replyAt = between(20, 30); else item.nudgeAt = Date.now();
+  }
+}
+
+async function newMail() {
+  const email = upcoming.shift();
+  nextMailAt = upcoming.length ? between(60, 90) : 0;
+  email.at = Date.now(); email.unread = true; emails.push(email); reading.add(email.id);
+  drawInbox();
+  let text = "New mail from " + email.fromName + ", but I couldn't read it. Try sorting it again.";
+  try {
+    const { r } = await readMail(email);
+    text = "New mail from " + email.fromName + "! " + { REAL_DEAL: "It looks like a real deal" + (money(r) ? " for " + money(r) : "") + ".", NEEDS_INFO: "It needs a bit more info.", GIFTED: "It's a gift offer.", SCAM: "Careful, it looks like a scam.", SPAM: "Just spam." }[r.label];
+  } catch {}
+  reading.delete(email.id);
+  refresh(email.id);
+  say(text, "", { label: "Open it", id: email.id });
+}
+
+async function writeNudge(id) {
+  open(id);
+  const item = sorted.get(id), count = item?.thread.length;
+  if (!item || !waiting(item) || item.r.reply || item.writing) return;
+  item.writing = true; drawDeal();
+  let text = "";
+  try { ({ text } = await post("/api/nudge", { id, thread: item.thread })); }
+  catch (err) { say("Uh oh, I couldn't write that nudge. " + err.message); }
+  item.writing = false;
+  if (text && item.thread.length === count && !item.r.reply) item.r.reply = text;
+  refresh(id);
+  if (at === id && document.activeElement === document.body) $("draft")?.focus();
+}
+
+setInterval(() => {
+  const now = Date.now(), due = (t) => t && t <= now;
+  for (const item of sorted.values()) {
+    if (item.status === "sending") { if (due(item.sendAt)) finishSend(item); }
+    else if (due(item.replyAt)) brandAnswers(item);
+    else if (due(item.nudgeAt) && waiting(item)) {
+      item.nudgeAt = 0; item.nudge = true;
+      if (!typingIn(item)) refresh(item.email.id); else drawInbox();
+      say(quietFor(item) + " Want me to write a nudge?", "", { label: "Write a nudge", id: item.email.id, nudge: true });
+    }
+  }
+  if (due(nextMailAt) && !busy) newMail();
+  if (dirty) save();
+}, SECOND);
+
+// ---- Remembering, in this browser only ----
+const KEY = "desky-demo-1";
+let dirty = false, forgetting = false;
+function save() {
+  if (forgetting || !start) return;
+  dirty = false;
+  const items = [...sorted.values()].map(({ email, writing, ...rest }) => ({ ...rest, id: email.id, email: email.id ? undefined : email }));
+  const data = { start, at, nextMailAt, history: history.slice(-6), items, mail: emails.map((e) => [e.id, e.at, !!e.unread]), log: log.filter((l) => !l.pending).slice(-60) };
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {}
+}
+function load(all) {
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  start = old?.start || Date.now();
+  const mail = new Map((old?.mail || []).map(([id, ...rest]) => [id, rest]));
+  for (const e of all) {
+    const known = mail.get(e.id);
+    if (e.arrives && !known) { upcoming.push(e); continue; }
+    [e.at, e.unread] = known || [start - e.ago * 60000, true];
+    emails.push(e);
+  }
+  if (!old) return false;
+  for (const { id, email, ...rest } of old.items) {
+    const found = id ? emails.find((e) => e.id === id) : email;
+    if (found) sorted.set(id, { ...rest, email: found });
+  }
+  // An answer that was being fetched when the page closed is asked for again.
+  for (const i of sorted.values()) if (waiting(i) && !i.replyAt && !i.nudgeAt && !i.nudge && answers(i) < MAX_ANSWERS) i.replyAt = between(5, 10);
+  history = old.history; at = old.at; nextMailAt = old.nextMailAt && Math.max(old.nextMailAt, between(15, 25));
+  if (at !== null && !current()) at = null;
+  old.log.forEach((l) => say(l.text, l.who, l.action));
+  return old.log.length > 0;
+}
+addEventListener("pagehide", save);
+$("reset").onclick = () => {
+  if (!confirm("Start the demo over? This clears every reply and conversation.")) return;
+  forgetting = true;
+  try { localStorage.removeItem(KEY); } catch {}
+  location.reload();
+};
+
+// ---- Talking ----
+const log = []; // What is in the chat, so a refresh can bring it back.
+function say(text, who, action, pending) {
+  const p = el("p", text, who), entry = { text, who, action, pending };
+  p.entry = entry; log.push(entry); $("thread").append(p); dirty = true;
+  if (action) {
+    const b = el("button", action.label); b.type = "button";
+    b.onclick = () => (action.nudge ? writeNudge(action.id) : open(action.id));
+    $("thread").append(b);
+  }
+  $("thread").scrollTop = $("thread").scrollHeight;
+  return p;
+}
+function answer(p, text) { p.textContent = p.entry.text = text; p.entry.pending = false; dirty = true; p.scrollIntoView({ block: "nearest" }); }
 
 async function post(url, body) {
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -64,110 +487,98 @@ async function post(url, body) {
   return data;
 }
 
-const nice = { REAL_DEAL: "Real deal", NEEDS_INFO: "Needs info", GIFTED: "Gifted", SCAM: "Scam", SPAM: "Spam" };
-
-function card(item) {
-  const { email, r } = item;
-  const box = el("details", "", "card"), sum = el("summary"), title = el("span", email.subject, "t"), inner = el("div", "", "in");
-  title.append(el("small", [email.fromName, r.pay].filter(Boolean).join(" · ")));
-  sum.append(el("span", nice[r.label], "tag " + r.label), title);
-  inner.append(el("p", r.reason));
-  r.flags.forEach((f) => inner.append(el("div", "Careful: " + f, "flag")));
-  if (r.label !== "SCAM" && r.label !== "SPAM") {
-    const dl = el("dl");
-    [["Pay", r.pay], ["Deliverables", r.deliverables], ["Deadline", r.deadline], ["Usage rights", r.usageRights], ["Exclusivity", r.exclusivity], ["Payment", r.paymentTerms], ["Still missing", r.missing.join(", ")]]
-      .forEach(([k, v]) => dl.append(el("dt", k), el("dd", v || "Not stated")));
-    inner.append(dl);
-  }
-  inner.append(el("b", "Their email"), el("pre", email.body));
-  if (r.reply) {
-    const draft = el("textarea"); draft.rows = 6; draft.value = r.reply;
-    draft.oninput = () => { r.reply = draft.value; };
-    const ok = el("button", "Approve draft", "primary");
-    ok.onclick = () => { ok.textContent = "Approved (not sent)"; ok.disabled = true; draft.readOnly = true; };
-    inner.append(el("b", "Draft reply"), draft, ok);
-  }
-  box.append(sum, inner);
-  return box;
-}
-
-const summary = () => sorted.map(({ email, r }) => ({ id: email.id, from: email.fromName, subject: email.subject, label: r.label, reason: r.reason, pay: r.pay, deliverables: r.deliverables, deadline: r.deadline, usageRights: r.usageRights, exclusivity: r.exclusivity, paymentTerms: r.paymentTerms, missing: r.missing, reply: r.reply }));
+const summary = () => [...sorted.values()].map((i) => [i, i.email, i.r]).map(([i, email, r]) => ({ id: email.id, status: i.status || (waiting(i) ? (i.nudge ? "needs a nudge" : "waiting for them") : i.thread.length ? "they wrote back" : "not answered"), theirLastMessage: i.thread.filter((m) => m.who === "them").pop()?.text.slice(0, 600), from: email.fromName, subject: email.subject, label: r.label, reason: r.reason, pay: r.pay, deliverables: r.deliverables, deadline: r.deadline, usageRights: r.usageRights, exclusivity: r.exclusivity, paymentTerms: r.paymentTerms, missing: r.missing, reply: r.reply }));
 
 async function sortInbox() {
-  say("Sort my inbox", "me");
-  const bubble = say("On it! Reading your mail...");
-  const status = bubble.firstChild, queue = [...emails], done = [], failed = [];
+  const queue = emails.filter((e) => !sorted.has(e.id) && !reading.has(e.id)), total = queue.length, failed = [];
+  if (!total) return;
+  const p = say("On it! Reading your mail...", "", null, true);
   let count = 0;
+  const tick = () => { progress = count + " of " + total + " read"; };
+  tick(); draw();
   const worker = async () => {
     for (let email; (email = queue.shift()); ) {
-      try { done.push({ email, r: await post("/api/analyze", { id: email.id }) }); }
+      let r;
+      try { ({ r } = await readMail(email)); }
       catch (err) { failed.push(err.message); }
-      status.textContent = "On it! Read " + ++count + " of " + emails.length + "...";
+      count++; tick(); drawInbox();
+      if (r && email.id === at) { drawDeal(); drawBuddy(); }
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
-  const order = ["REAL_DEAL", "NEEDS_INFO", "GIFTED", "SCAM", "SPAM"];
-  done.sort((a, b) => order.indexOf(a.r.label) - order.indexOf(b.r.label) || a.email.id - b.email.id);
-  sorted = [...done, ...sorted.filter((s) => s.email.id === 0)];
-  const n = (label) => done.filter((d) => d.r.label === label).length;
-  status.textContent = done.length
-    ? "All sorted! " + n("REAL_DEAL") + " real deals on top, " + n("NEEDS_INFO") + " need more info, " + n("SCAM") + " look like scams (please don't click those). Tap any card to open it."
-    : "Uh oh, I couldn't read your mail. " + failed[0];
-  if (done.length && failed.length) status.textContent += " I couldn't read " + failed.length + ", so check those by hand.";
-  done.forEach((d) => bubble.append(card(d)));
-  bubble.parentElement.scrollIntoView({ block: "start" });
+  await Promise.all(Array.from({ length: 5 }, worker));
+  progress = "";
+  const n = (label) => emails.filter((e) => sorted.get(e.id)?.r.label === label).length, count2 = (x, one, many) => x + " " + (x === 1 ? one : many);
+  let text = failed.length === total ? "Uh oh, I couldn't read your mail. " + failed[0]
+    : (failed.length ? "Almost done! " : "All sorted! ") + count2(n("REAL_DEAL"), "real deal", "real deals") + " on top, " + count2(n("NEEDS_INFO"), "needs", "need") + " more info and " + count2(n("SCAM"), "looks like a scam", "look like scams") + ". Please don't click links in those.";
+  if (failed.length && failed.length < total) text += " I couldn't read " + failed.length + ", so check those by hand or try again.";
+  answer(p, text);
+  if (at === null && failed.length < total) { at = flat()[0].email.id; current().email.unread = false; }
+  if (!nextMailAt && upcoming.length && failed.length < total) nextMailAt = between(35, 50);
 }
 
 async function send(text) {
+  const asPaste = pasting;
+  setPasting(false);
   say(text.length > 300 ? text.slice(0, 300) + "..." : text, "me");
-  const bubble = say("Hmm, let me look...");
+  const p = say("Hmm, let me look...", "", null, true);
   try {
-    if (pasting) {
-      pasting = false; $("msg").placeholder = "Ask me anything about your inbox";
-      const email = { id: 0, fromName: "Pasted email", subject: text.split("\n")[0].slice(0, 70), body: text };
-      const item = { email, r: await post("/api/analyze", { pasted: text }) };
-      sorted = [...sorted.filter((s) => s.email.id !== 0), item];
-      bubble.firstChild.textContent = "Here's what I found!";
-      const c = card(item); c.open = true; bubble.append(c);
+    if (asPaste) {
+      const r = await post("/api/analyze", { pasted: text });
+      sorted.set(0, { email: { id: 0, fromName: "Pasted email", subject: text.split("\n")[0].slice(0, 70), body: text, at: Date.now() }, r, thread: [], status: "" });
+      answer(p, "Here's what I found! " + { REAL_DEAL: "It looks like a real deal.", NEEDS_INFO: "It could be real, but it needs more info.", GIFTED: "It's a gift offer with no pay.", SCAM: "It looks like a scam, so please be careful.", SPAM: "It looks like spam." }[r.label]);
+      open(0);
     } else {
+      const sentBefore = new Map([...sorted].map(([id, i]) => [id, i.thread.length]));
       const out = await post("/api/chat", { message: text, inbox: summary(), history });
-      bubble.firstChild.textContent = out.answer;
+      answer(p, out.answer);
       history.push({ manager: text, desky: out.answer });
-      const item = sorted.find((s) => s.email.id === out.emailId);
-      if (item && out.newDraft) { item.r.reply = out.newDraft; const c = card(item); c.open = true; bubble.append(c); }
+      const item = sorted.get(out.emailId);
+      // If a reply went out or came in while Desky was thinking, the new draft is out of date.
+      if (item && out.newDraft && (item.status || item.thread.length !== sentBefore.get(out.emailId))) say("That conversation just moved on, so I left it as it was.");
+      else if (item && out.newDraft) {
+        item.r.reply = out.newDraft;
+        open(out.emailId); $("deal").querySelector(".draft").scrollIntoView({ block: "nearest" });
+      }
     }
-  } catch (err) { bubble.firstChild.textContent = "Uh oh. " + err.message; }
-  bubble.parentElement.scrollIntoView({ block: "start" });
+  } catch (err) {
+    answer(p, "Uh oh. " + err.message);
+    if (asPaste) { setPasting(true); $("msg").value = text; fit($("msg")); } // Don't lose what was pasted.
+  }
 }
 
 async function lock(task) {
   if (busy) return;
-  busy = true;
-  document.querySelectorAll("footer button").forEach((b) => (b.disabled = true));
-  try { await task(); }
-  finally { busy = false; document.querySelectorAll("footer button").forEach((b) => (b.disabled = false)); }
+  const set = (on) => { busy = thinking = on; document.querySelectorAll("#asks button,#send,#sort,#cancel,[data-lock]").forEach((b) => (b.disabled = on)); };
+  set(true); drawBuddy();
+  try { await task(); } finally { set(false); draw(); }
 }
 
-const chip = (label, fn) => { const b = el("button", label); b.type = "button"; b.onclick = fn; $("chips").append(b); };
-chip("Sort my inbox", () => lock(sortInbox));
-chip("What should I answer first?", () => lock(() => send("What should I answer first, and why?")));
-chip("Any scams?", () => lock(() => send("Are there any scams I should watch out for?")));
-chip("Check a pasted email", () => { pasting = true; $("msg").placeholder = "Paste a made-up brand email here"; $("msg").focus(); });
+function setPasting(on) { pasting = on; $("pasting").hidden = !on; $("asks").hidden = on; $("msg").placeholder = on ? PASTE : SHY; }
+
+const ask = (label, fn) => { const b = el("button", label); b.type = "button"; b.insertAdjacentHTML("beforeend", icon("M5 11l6-6M6 5h5v5")); b.onclick = fn; $("asks").append(b); };
+ask("What should I answer first?", () => lock(() => send("What should I answer first, and why?")));
+ask("Any scams?", () => lock(() => send("Are there any scams I should watch out for?")));
+ask("Check a pasted email", () => { setPasting(true); $("msg").focus(); });
+$("cancel").onclick = () => { setPasting(false); $("msg").value = ""; fit($("msg")); $("msg").focus(); };
+$("sort").onclick = () => lock(sortInbox);
 
 $("form").onsubmit = (e) => {
   e.preventDefault();
   const text = $("msg").value.trim();
   if (!text || busy) return;
-  $("msg").value = ""; $("msg").rows = 1;
+  $("msg").value = ""; fit($("msg"));
   lock(() => send(text));
 };
-$("msg").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !pasting) { e.preventDefault(); $("form").requestSubmit(); } };
-$("msg").oninput = () => { $("msg").rows = Math.min(6, $("msg").value.split("\n").length); };
+$("msg").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !pasting) { e.preventDefault(); $("form").requestSubmit(); } };
+$("msg").oninput = () => fit($("msg"));
+addEventListener("resize", () => { const d = $("draft"); if (d) fit(d); });
+setPasting(false);
 
 fetch("/api/emails").then((r) => r.json()).then((list) => {
-  emails = list;
-  say("Hi, I'm Desky! 👋 You've got " + list.length + " brand emails waiting. Want me to sort them and put the good deals on top?");
-});
+  const back = load(list);
+  draw();
+  if (!back) say("Hi, I'm Desky! You've got " + emails.length + " brand emails waiting. Want me to sort them and put the good deals on top?");
+}).catch(() => say("Uh oh, I couldn't load your inbox. Try refreshing the page."));
 </script>
 </body>
 </html>
